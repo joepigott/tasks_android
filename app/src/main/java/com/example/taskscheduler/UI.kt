@@ -16,6 +16,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,7 +61,7 @@ fun TaskCard(
         shape = RoundedCornerShape(24.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(20.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,7 +71,7 @@ fun TaskCard(
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.titleLarge,
-                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
                     fontWeight = if (isActive) FontWeight.Black else FontWeight.SemiBold,
                     maxLines = if (isExpanded) 3 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -78,30 +80,28 @@ fun TaskCard(
                         .clickable { onTitleEdit() }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                IconButton(
+                    onClick = { isExpanded = !isExpanded },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
                 ) {
-                    IconButton(
-                        onClick = { isExpanded = !isExpanded }
-                    ) {
-                        Icon(
-                            painter = if (isExpanded) {
-                                painterResource(R.drawable.keyboard_arrow_up_24px)
-                            } else {
-                                painterResource(R.drawable.keyboard_arrow_down_24px)
-                            },
-                            contentDescription = if (isExpanded) "Collapse Card" else "Expand Card",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Icon(
+                        painter = if (isExpanded) {
+                            painterResource(R.drawable.keyboard_arrow_up_24px)
+                        } else {
+                            painterResource(R.drawable.keyboard_arrow_down_24px)
+                        },
+                        contentDescription = if (isExpanded) "Collapse Card" else "Expand Card",
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
                 }
             }
 
             AnimatedVisibility(visible = isExpanded) {
                 Column(
                     modifier = Modifier.padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.padding(4.dp),
@@ -117,12 +117,11 @@ fun TaskCard(
                         Icon(
                             painter = painterResource(R.drawable.calendar_today_24px),
                             contentDescription = "Deadline",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.outline
                         )
                         Text(
                             text = "${task.deadline.format(dateFormatter)}",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
@@ -144,12 +143,11 @@ fun TaskCard(
                         Icon(
                             painter = painterResource(R.drawable.timer_24px),
                             contentDescription = "Duration",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.outline
                         )
                         Text(
                             text = "${task.duration}",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
@@ -171,12 +169,11 @@ fun TaskCard(
                         Icon(
                             painter = painterResource(R.drawable.priority_high_24px),
                             contentDescription = "Priority",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.outline
                         )
                         Text(
                             text = "${task.priority}",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
@@ -208,6 +205,13 @@ fun PreviewTaskCard() {
             priority = PriorityLevel.High
         )
 
-        TaskCard(task, false, {}, {}, {}, {}, modifier = Modifier.padding(top = 64.dp))
+        TaskCard(
+            task, true,
+            {},
+            {},
+            {},
+            {},
+            modifier = Modifier.padding(top = 64.dp)
+        )
     }
 }

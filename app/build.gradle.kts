@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json.jvm)
     implementation(libs.gson)
     implementation(libs.converter.gson)
+    implementation(libs.androidx.hilt.navigation.compose)
     ksp(libs.hilt.android.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
