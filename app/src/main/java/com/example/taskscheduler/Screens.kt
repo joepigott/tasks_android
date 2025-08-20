@@ -200,26 +200,11 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     TaskCard(
                         task,
                         task.id == activeID,
-                        {
-                            taskToEditTitle = task
-                            showTitleDialog = true
-                        },
-                        {
-                            taskToEditDeadline = task
-                            showDeadlineDialogFlow = true
-                        },
-                        {
-                            taskToEditDuration = task
-                            showDurationDialog = true
-                        },
-                        {
-                            taskToEditPriority = task
-                            showPriorityDialog = true
-                        },
-                        {
-                            taskToDelete = task
-                            showDeleteDialog = true
-                        },
+                        { taskToEditTitle = task; showTitleDialog = true },
+                        { taskToEditDeadline = task; showDeadlineDialogFlow = true },
+                        { taskToEditDuration = task; showDurationDialog = true },
+                        { taskToEditPriority = task; showPriorityDialog = true },
+                        { taskToDelete = task; showDeleteDialog = true },
                         { viewModel.completeTask(task) }
                     )
                 }
@@ -276,6 +261,20 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
             onDismiss = {
                 showDurationDialog = false
                 taskToEditDuration = null
+            }
+        )
+    }
+
+    if (showPriorityDialog && taskToEditPriority != null) {
+        PriorityDialog(
+            onConfirm = { priority ->
+                viewModel.updatePriority(taskToEditPriority!!.id, priority)
+                showPriorityDialog = false
+                taskToEditPriority = null
+            },
+            onDismiss = {
+                showPriorityDialog = false
+                taskToEditPriority = null
             }
         )
     }
