@@ -6,6 +6,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlin.time.Duration
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.DurationUnit
@@ -13,6 +16,13 @@ import kotlin.time.toDuration
 
 data class Task(
     val id: Int,
+    val title: String,
+    val deadline: LocalDateTime,
+    val duration: Duration,
+    val priority: PriorityLevel
+)
+
+data class NaiveTask(
     val title: String,
     val deadline: LocalDateTime,
     val duration: Duration,
@@ -57,6 +67,46 @@ class TaskRepository @Inject constructor(
 
     suspend fun deleteCompleted(id: Int) {
         apiService.deleteCompleted(id)
+    }
+
+    suspend fun updateTitle(id: Int, newTitle: String) {
+        val updateTask = UpdateTask(
+            id,
+            title = newTitle
+        )
+
+        apiService.put(updateTask)
+    }
+
+    suspend fun updateDeadline(id: Int, newDeadline: LocalDateTime) {
+        val updateTask = UpdateTask(
+            id,
+            deadline = newDeadline.truncatedTo(ChronoUnit.SECONDS).toString()
+        )
+
+        apiService.put(updateTask)
+    }
+
+    suspend fun updateDuration(id: Int, newDuration: Duration) {
+        val updateTask = UpdateTask(
+            id,
+            duration = listOf(newDuration.inWholeSeconds.toInt(), 0)
+        )
+
+        apiService.put(updateTask)
+    }
+
+    suspend fun updatePriority(id: Int, newPriority: PriorityLevel) {
+        val updateTask = UpdateTask(
+            id,
+            priority = newPriority
+        )
+
+        apiService.put(updateTask)
+    }
+
+    suspend fun addTask(newTask: NaiveNetworkTask) {
+        apiService.post(newTask)
     }
 }
 

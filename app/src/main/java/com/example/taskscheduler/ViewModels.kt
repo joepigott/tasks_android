@@ -2,6 +2,7 @@ package com.example.taskscheduler
 
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.core.content.edit
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.LocalDateTime
+import kotlin.time.Duration
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -137,6 +141,77 @@ class TasksViewModel @Inject constructor(
                 repository.deleteCompleted(id)
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                refreshTasks()
+            }
+        }
+    }
+
+    fun updateTitle(id: Int, newTitle: String) {
+        viewModelScope.launch {
+            try {
+                repository.updateTitle(id, newTitle)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+            } finally {
+                refreshTasks()
+            }
+        }
+    }
+
+    fun updateDeadline(id: Int, newDeadline: LocalDateTime) {
+        viewModelScope.launch {
+            try {
+                repository.updateDeadline(id, newDeadline)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+            } finally {
+                refreshTasks()
+            }
+        }
+    }
+
+    fun updateDuration(id: Int, newDuration: Duration) {
+        viewModelScope.launch {
+            try {
+                repository.updateDuration(id, newDuration)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+            } finally {
+                refreshTasks()
+            }
+        }
+    }
+
+    fun updatePriority(id: Int, newPriority: PriorityLevel) {
+        viewModelScope.launch {
+            try {
+                repository.updatePriority(id,
+                    newPriority)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+            } finally {
+                refreshTasks()
+            }
+        }
+    }
+
+    fun addTask(newTask: NaiveTask) {
+        val deadline = newTask.deadline.toString()
+        val duration = listOf(newTask.duration.inWholeSeconds.toInt(), 0)
+
+        val newNetworkTask = NaiveNetworkTask(
+            title = newTask.title,
+            deadline = deadline,
+            duration = duration,
+            priority = newTask.priority
+        )
+
+        viewModelScope.launch {
+            try {
+                repository.addTask(newNetworkTask)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+            } finally {
                 refreshTasks()
             }
         }

@@ -1,6 +1,7 @@
 package com.example.taskscheduler
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,24 +9,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RichTooltip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,16 +46,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.ShortcutInfoCompat
 import com.example.taskscheduler.ui.theme.TaskSchedulerTheme
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 
 @Composable
 fun TaskCard(
@@ -387,7 +404,7 @@ fun StatusIndicator(color: Color, statusText: String, modifier: Modifier = Modif
     TooltipBox(
         positionProvider = TooltipDefaults.rememberRichTooltipPositionProvider(),
         tooltip = {
-            RichTooltip {
+            PlainTooltip {
                 Text(text = statusText)
             }
         },
@@ -420,6 +437,460 @@ fun ScreenTitleWithIndicator(title: String, indicatorColor: Color, indicatorText
     }
 }
 
+sealed class AddTaskStep {
+    object Title : AddTaskStep()
+    data class Deadline(val title: String) : AddTaskStep()
+    data class Duration(val title: String, val deadline: LocalDateTime) : AddTaskStep()
+    data class Priority(val title: String, val deadline: LocalDateTime, val duration: kotlin.time.Duration) : AddTaskStep()
+    object Done : AddTaskStep()
+}
+
+@Composable
+fun AddTaskFlow(
+    onTaskAdded: (NaiveTask) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var currentStep by remember { mutableStateOf<AddTaskStep>(AddTaskStep.Title)}
+
+    when (val step = currentStep) {
+        is AddTaskStep.Title -> {
+            TitleDialog(
+                onNext = { title ->
+                    currentStep = AddTaskStep.Deadline(title)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is AddTaskStep.Deadline -> {
+            DeadlineDialog(
+                onNext = { deadline ->
+                    currentStep = AddTaskStep.Duration(step.title, deadline)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is AddTaskStep.Duration -> {
+            DurationDialog(
+                onNext = { duration ->
+                    currentStep = AddTaskStep.Priority(step.title, step.deadline, duration)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is AddTaskStep.Priority -> {
+            PriorityDialog(
+                onConfirm = { priority ->
+                    val newTask = NaiveTask(
+                        title = step.title,
+                        deadline = step.deadline,
+                        duration = step.duration,
+                        priority = priority
+                    )
+                    onTaskAdded(newTask)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is AddTaskStep.Done -> {
+            onDismiss()
+        }
+    }
+}
+
+@Composable
+fun TitleDialog(onNext: (String) -> Unit, onDismiss: () -> Unit) {
+    var newTitle by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Task Title")
+        },
+        text = {
+            OutlinedTextField(
+                value = newTitle,
+                onValueChange = { newTitle = it },
+                label = { Text("Title") }
+            )
+        },
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    onNext(newTitle)
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+                enabled = newTitle.isNotEmpty()
+            ) {
+                Icon(
+                    painterResource(R.drawable.check_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DeadlineDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
+    val datePickerState = rememberDatePickerState()
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    val selectedDate = Instant
+                        .ofEpochMilli(datePickerState.selectedDateMillis!!)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDateTime()
+                    onNext(selectedDate)
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+                enabled = datePickerState.selectedDateMillis != null
+            ) {
+                Icon(
+                    painterResource(R.drawable.check_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    ) {
+        DatePicker(state = datePickerState)
+    }
+}
+
+data class DurationState(
+    val days: String = "",
+    val hours: String = "",
+    val minutes: String = "",
+    val seconds: String = ""
+)
+
+@Composable
+fun DurationDialog(onNext: (Duration) -> Unit, onDismiss: () -> Unit) {
+    var durationState by remember { mutableStateOf(DurationState()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Task Duration") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.SpaceAround
+            ) {
+                DurationInputField(
+                    value = durationState.days,
+                    label = "Days",
+                    onValueChange = { durationState = durationState.copy(days = it) }
+                )
+                DurationInputField(
+                    value = durationState.hours,
+                    label = "Hours",
+                    onValueChange = { durationState = durationState.copy(hours = it) }
+                )
+                DurationInputField(
+                    value = durationState.minutes,
+                    label = "Minutes",
+                    onValueChange = { durationState = durationState.copy(minutes = it) }
+                )
+                DurationInputField(
+                    value = durationState.seconds,
+                    label = "Seconds",
+                    onValueChange = { durationState = durationState.copy(seconds = it) }
+                )
+            }
+        },
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    val totalDuration =
+                        (durationState.days.toLongOrNull() ?: 0) * 24 * 60 * 60 +
+                        (durationState.hours.toLongOrNull() ?: 0) * 60 * 60 +
+                        (durationState.minutes.toLongOrNull() ?: 0) * 60 +
+                        (durationState.seconds.toLongOrNull() ?: 0)
+                    onNext(totalDuration.toDuration(DurationUnit.SECONDS))
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+                enabled = durationState.days.isNotBlank() ||
+                        durationState.hours.isNotBlank() ||
+                        durationState.minutes.isNotBlank() ||
+                        durationState.seconds.isNotBlank()
+            ) {
+                Icon(
+                    painterResource(R.drawable.check_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+    )
+}
+
+@Composable
+fun DurationInputField(value: String, label: String, onValueChange: (String) -> Unit) {
+    TextField(
+        value = value,
+        label = { Text(label) },
+        onValueChange = onValueChange
+    )
+}
+
+@Composable
+fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
+    var newPriority by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Task Priority") },
+        text = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround
+            ) {
+                PriorityBox(
+                    label = "Urgent",
+                    color = MaterialTheme.colorScheme.error,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    selected = newPriority == "Urgent",
+                    onSelect = { newPriority = "Urgent" }
+                )
+                PriorityBox(
+                    label = "High",
+                    color = MaterialTheme.colorScheme.secondary,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selected = newPriority == "High",
+                    onSelect = { newPriority = "High" }
+                )
+                PriorityBox(
+                    label = "Normal",
+                    color = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selected = newPriority == "Normal",
+                    onSelect = { newPriority = "Normal" }
+                )
+                PriorityBox(
+                    label = "Low",
+                    color = MaterialTheme.colorScheme.outline,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    selected = newPriority == "Low",
+                    onSelect = { newPriority = "Low" }
+                )
+            }
+        },
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    onConfirm(PriorityLevel.valueOf(newPriority!!))
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+                enabled = newPriority != null
+            ) {
+                Icon(
+                    painterResource(R.drawable.check_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    )
+}
+
+@Composable
+fun PriorityBox(label: String, color: Color, containerColor: Color, selected: Boolean, onSelect: () -> Unit) {
+    Surface(
+        color = if (selected) containerColor else MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(12.dp),
+        border = if (selected) BorderStroke(4.dp, color) else null,
+        modifier = Modifier
+            .clickable { onSelect }
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                fontSize = 24.sp,
+                color = if (selected) color else MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun EditTitleDialog(task: Task, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var newTitle by remember { mutableStateOf(task.title) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Edit Task Title")
+        },
+        text = {
+            OutlinedTextField(
+                value = newTitle,
+                onValueChange = { newTitle = it},
+                label = { Text("New Title") }
+            )
+        },
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    onConfirm(newTitle)
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.check_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+    )
+}
+
+@Composable
+fun DeleteDialog(task: Task, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Delete Task")
+        },
+        text = {
+            Text("Delete this task?")
+        },
+        confirmButton = {
+            IconButton(
+                onClick = {
+                    onConfirm(task.id)
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.delete_24px),
+                    contentDescription = "Confirm",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            IconButton(
+                onClick = {
+                    onDismiss()
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            ) {
+                Icon(
+                    painterResource(R.drawable.close_24px),
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
+            }
+        },
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 fun PreviewTaskCard() {
@@ -440,6 +911,17 @@ fun PreviewTaskCard() {
             {},
             {},
             {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PreviewDeadlineDialog() {
+    TaskSchedulerTheme(darkTheme = true) {
+        DeadlineDialog(
+            onNext = {},
+            onDismiss = {}
         )
     }
 }

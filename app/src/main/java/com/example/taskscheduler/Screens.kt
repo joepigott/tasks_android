@@ -11,12 +11,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
@@ -51,6 +55,14 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
     val status by viewModel.serverStatus.collectAsState()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    var showTitleDialog by remember { mutableStateOf(false) }
+    var taskToEdit by remember { mutableStateOf<Task?>(null) }
+
+    var showAddTaskFlow by remember { mutableStateOf(false) }
+
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var taskToDelete by remember { mutableStateOf<Task?>(null) }
 
     Scaffold(
         modifier = Modifier
@@ -84,6 +96,18 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.largeTopAppBarColors(),
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showAddTaskFlow = true },
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+            ) {
+                Icon(
+                    painterResource(R.drawable.add_24px),
+                    contentDescription = "Add Task"
+                )
+            }
         }
     ) { innerPadding ->
         PullToRefreshBox(
@@ -107,13 +131,56 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     TaskCard(
                         task,
                         task.id == activeID,
-                        {}, {}, {}, {},
-                        { viewModel.deleteTask(task.id) },
+                        {
+                            taskToEdit = task
+                            showTitleDialog = true
+                        },
+                        {}, {}, {},
+                        {
+                            taskToDelete = task
+                            showDeleteDialog = true
+                        },
                         { viewModel.completeTask(task) }
                     )
                 }
             }
         }
+    }
+
+    if (showTitleDialog && taskToEdit != null) {
+        EditTitleDialog(
+            task = taskToEdit!!,
+            onConfirm = { newTitle ->
+                viewModel.updateTitle(taskToEdit!!.id, newTitle)
+            },
+            onDismiss = {
+                showTitleDialog = false
+                taskToEdit = null
+            }
+        )
+    }
+
+    if (showDeleteDialog && taskToDelete != null) {
+        DeleteDialog(
+            task = taskToDelete!!,
+            onConfirm = { id ->
+                viewModel.deleteTask(id)
+            },
+            onDismiss = {
+                showDeleteDialog = false
+                taskToDelete = null
+            }
+        )
+    }
+
+    if (showAddTaskFlow) {
+        AddTaskFlow(
+            onTaskAdded = { newTask ->
+                viewModel.addTask(newTask)
+                showAddTaskFlow = false
+            },
+            onDismiss = { showAddTaskFlow = false }
+        )
     }
 }
 

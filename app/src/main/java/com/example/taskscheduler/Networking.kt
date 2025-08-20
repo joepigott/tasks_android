@@ -17,6 +17,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import retrofit2.Retrofit
+import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -102,10 +103,10 @@ object NetworkModule {
 
 interface TaskApiService {
     @POST("api/tasks")
-    suspend fun post(task: NaiveTask)
+    suspend fun post(@Body task: NaiveNetworkTask)
 
     @PUT("api/tasks")
-    suspend fun put(task: UpdateTask)
+    suspend fun put(@Body task: UpdateTask)
 
     @GET("api/tasks")
     suspend fun get(): ServerResponse
@@ -129,7 +130,7 @@ interface TaskApiService {
     suspend fun getPriority(): PriorityAlgorithm
 
     @PUT("api/tasks/priority")
-    suspend fun setPriority(priority: PriorityAlgorithm)
+    suspend fun setPriority(@Body priority: PriorityAlgorithm)
 
     @PUT("api/tasks/complete/{id}")
     suspend fun complete(@Path("id") id: Int)
@@ -161,7 +162,7 @@ enum class PriorityLevel {
 }
 
 @Serializable
-data class NaiveTask(
+data class NaiveNetworkTask(
     val title: String,
     val deadline: String,
     val duration: List<Int>,
