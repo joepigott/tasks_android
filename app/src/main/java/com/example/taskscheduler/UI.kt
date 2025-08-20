@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,9 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,7 +68,6 @@ import com.example.taskscheduler.ui.theme.TaskSchedulerTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
@@ -529,41 +532,24 @@ fun TitleDialog(onNext: (String) -> Unit, onDismiss: () -> Unit) {
             OutlinedTextField(
                 value = newTitle,
                 onValueChange = { newTitle = it },
-                label = { Text("Title") }
+                label = { Text("Title") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Next,
+                    autoCorrectEnabled = true,
+                    capitalization = KeyboardCapitalization.Sentences,
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { onNext(newTitle) }
+                )
             )
         },
         confirmButton = {
-            IconButton(
-                onClick = {
-                    onNext(newTitle)
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
-                enabled = newTitle.isNotEmpty()
-            ) {
-                Icon(
-                    painterResource(R.drawable.check_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
+            TextButton(onClick = { onNext(newTitle) }, enabled = newTitle.isNotEmpty()) { Text("Next") }
         },
         dismissButton = {
-            IconButton(
-                onClick = {
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+            TextButton(onClick = { onDismiss() }) { Text("Cancel") }
         },
     )
 }
@@ -576,7 +562,7 @@ fun DeadlineDateDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            IconButton(
+            TextButton(
                 onClick = {
                     val selectedDate = Instant
                         .ofEpochMilli(datePickerState.selectedDateMillis!!)
@@ -584,33 +570,13 @@ fun DeadlineDateDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
                         .toLocalDateTime()
                     onNext(selectedDate)
                 },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
                 enabled = datePickerState.selectedDateMillis != null
             ) {
-                Icon(
-                    painterResource(R.drawable.check_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
+                Text("Next")
             }
         },
         dismissButton = {
-            IconButton(
-                onClick = {
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+            TextButton(onClick = { onDismiss() }) { Text("Cancel") }
         }
     ) {
         DatePicker(state = datePickerState)
@@ -629,18 +595,18 @@ fun DeadlineTimeDialog(onNext: (Pair<Int, Int>) -> Unit, onDismiss: () -> Unit) 
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
+        Card(
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
             modifier = Modifier
                 .width(IntrinsicSize.Min)
                 .height(IntrinsicSize.Min)
                 .background(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainer
-                )
+                    color = MaterialTheme.colorScheme.primary
+                ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -722,7 +688,7 @@ fun DurationDialog(onNext: (Duration) -> Unit, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            IconButton(
+            TextButton(
                 onClick = {
                     val totalDuration =
                         (durationState.days.toLongOrNull() ?: 0) * 24 * 60 * 60 +
@@ -731,35 +697,21 @@ fun DurationDialog(onNext: (Duration) -> Unit, onDismiss: () -> Unit) {
                         (durationState.seconds.toLongOrNull() ?: 0)
                     onNext(totalDuration.toDuration(DurationUnit.SECONDS))
                 },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
                 enabled = durationState.days.isNotBlank() ||
                         durationState.hours.isNotBlank() ||
                         durationState.minutes.isNotBlank() ||
                         durationState.seconds.isNotBlank()
             ) {
-                Icon(
-                    painterResource(R.drawable.check_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
+                Text("Next")
             }
         },
         dismissButton = {
-            IconButton(
+            TextButton(
                 onClick = {
                     onDismiss()
                 },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
             ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.error
-                )
+                Text("Cancel")
             }
         },
     )
@@ -770,7 +722,10 @@ fun DurationInputField(value: String, label: String, onValueChange: (String) -> 
     TextField(
         value = value,
         label = { Text(label) },
-        onValueChange = onValueChange
+        onValueChange = onValueChange,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number
+        )
     )
 }
 
@@ -782,7 +737,10 @@ fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Task Priority") },
         text = {
-            Column {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
@@ -824,37 +782,17 @@ fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            IconButton(
+            TextButton(
                 onClick = {
                     onConfirm(PriorityLevel.valueOf(newPriority!!))
                 },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
                 enabled = newPriority != null
             ) {
-                Icon(
-                    painterResource(R.drawable.check_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
+                Text("Confirm")
             }
         },
         dismissButton = {
-            IconButton(
-                onClick = {
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+            TextButton(onClick = { onDismiss() }) { Text("Cancel") }
         }
     )
 }
@@ -866,12 +804,12 @@ fun PriorityBox(label: String, color: Color, containerColor: Color, selected: Bo
         shape = RoundedCornerShape(12.dp),
         border = if (selected) BorderStroke(4.dp, color) else null,
         modifier = Modifier
-            .padding(12.dp)
             .clickable { onSelect() }
     ) {
         Row(
             horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(12.dp)
         ) {
             Text(
                 text = label,
@@ -896,41 +834,24 @@ fun EditTitleDialog(task: Task, onConfirm: (String) -> Unit, onDismiss: () -> Un
             OutlinedTextField(
                 value = newTitle,
                 onValueChange = { newTitle = it},
-                label = { Text("New Title") }
+                label = { Text("New Title") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done,
+                    autoCorrectEnabled = true,
+                    capitalization = KeyboardCapitalization.Sentences
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { onConfirm(newTitle); onDismiss() }
+                )
             )
         },
         confirmButton = {
-            IconButton(
-                onClick = {
-                    onConfirm(newTitle)
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.check_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
+            TextButton(onClick = { onConfirm(newTitle); onDismiss() }) { Text("Confirm") }
         },
         dismissButton = {
-            IconButton(
-                onClick = {
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+            TextButton(onClick = { onDismiss() }) { Text("Cancel") }
         },
     )
 }
@@ -946,38 +867,9 @@ fun DeleteDialog(task: Task, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
             Text("Delete this task?")
         },
         confirmButton = {
-            IconButton(
-                onClick = {
-                    onConfirm(task.id)
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.delete_24px),
-                    contentDescription = "Confirm",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+            TextButton(onClick = { onConfirm(task.id); onDismiss() }) { Text("Delete") }
         },
-        dismissButton = {
-            IconButton(
-                onClick = {
-                    onDismiss()
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            ) {
-                Icon(
-                    painterResource(R.drawable.close_24px),
-                    contentDescription = "Dismiss",
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
-        },
+        dismissButton = { TextButton(onClick = { onDismiss() }) { Text("Cancel") } },
     )
 }
 

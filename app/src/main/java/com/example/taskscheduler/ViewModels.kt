@@ -2,7 +2,6 @@ package com.example.taskscheduler
 
 import android.content.SharedPreferences
 import android.util.Log
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,10 +15,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.core.content.edit
-import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import kotlin.time.Duration
 
 @HiltViewModel
