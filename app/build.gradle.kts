@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -56,9 +57,8 @@ dependencies {
     implementation(libs.dagger)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.serialization.json.jvm)
-    implementation(libs.gson)
-    implementation(libs.converter.gson)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.retrofit2.kotlinx.serialization.converter)
     ksp(libs.hilt.android.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

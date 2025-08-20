@@ -2,6 +2,7 @@ package com.example.taskscheduler
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -9,11 +10,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -57,6 +59,14 @@ object AppModule {
 object NetworkModule {
     @Provides
     @Singleton
+    fun provideJson(): Json {
+        return Json {
+            classDiscriminator = "type"
+        }
+    }
+
+    @Provides
+    @Singleton
     fun provideOkHttpClient(serverUrlInterceptor: ServerUrlInterceptor): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(serverUrlInterceptor)
@@ -65,11 +75,13 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
+    fun provideRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
+        val contentType = "application/json".toMediaType()
+
         return Retrofit.Builder()
-            .baseUrl("https://place.holder")
+            .baseUrl("https://placeholder.com")
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(json.asConverterFactory(contentType))
             .build()
     }
 
@@ -212,5 +224,9 @@ sealed class PriorityAlgorithm {
     data class ShortestUrgency(
         val deadline_weight: Int,
         val duration_weight: Int,
-    ) : PriorityAlgorithm()
+    ) : PriorityAlgorithm() {
+        override fun toString(): String {
+            return "Shortest w/ Urgency"
+        }
+    }
 }

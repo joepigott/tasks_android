@@ -1,5 +1,9 @@
 package com.example.taskscheduler
 
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 import kotlin.time.Duration
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -26,15 +30,26 @@ class TaskRepository @Inject constructor(
         return Task(id, title, parsedDeadline, parsedDuration, priority)
     }
 
-    suspend fun getTasks(): List<Task> {
-        val tasks = apiService.get().tasks
+    suspend fun getTasks(): Pair<List<Task>, List<Task>> {
+        val response = apiService.get()
+        val tasks = response.tasks.map { it.toTask() }
+        val completed = response.completed.map { it.toTask() }
 
-        return tasks.map { it.toTask() }
+        return Pair(tasks, completed)
     }
 
-    suspend fun getCompleted(): List<Task> {
-        val tasks = apiService.get().completed
+    suspend fun getActiveID(): Int {
+        val active = apiService.active()
+        return active.id
+    }
+}
 
-        return tasks.map { it.toTask() }
+@Module
+@InstallIn(SingletonComponent::class)
+object RepositoryModule {
+    @Provides
+    @Singleton
+    fun provideTaskRepository(apiService: TaskApiService): TaskRepository {
+        return TaskRepository(apiService)
     }
 }
