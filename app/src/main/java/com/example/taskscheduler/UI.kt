@@ -864,7 +864,6 @@ sealed class EditDeadlineStep {
 
 @Composable
 fun EditDeadlineFlow(
-    task: Task,
     onFinished: (LocalDateTime) -> Unit,
     onDismiss: () -> Unit
 ) {

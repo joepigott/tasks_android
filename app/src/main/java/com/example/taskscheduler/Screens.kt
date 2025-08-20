@@ -240,7 +240,6 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
 
     if (showDeadlineDialogFlow && taskToEditDeadline != null) {
         EditDeadlineFlow(
-            task = taskToEditDeadline!!,
             onFinished = { newDeadline ->
                 viewModel.updateDeadline(taskToEditDeadline!!.id, newDeadline)
             },
