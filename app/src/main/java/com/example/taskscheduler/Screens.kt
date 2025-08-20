@@ -17,6 +17,11 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -45,9 +50,44 @@ sealed class Screen(val route: String, val icon: Int, val label: String) {
     object Settings : Screen("settings", R.drawable.settings_24px, "Settings")
 }
 
+data class SnackbarVisualsImpl(
+    override val message: String,
+    val isError: Boolean,
+    override val actionLabel: String? = null,
+    override val duration: SnackbarDuration = SnackbarDuration.Short,
+    override val withDismissAction: Boolean = false
+) : SnackbarVisuals
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: PaddingValues) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(key1 = true) {
+        viewModel.snackbarEvent.collect { event ->
+            when (event) {
+                is SnackbarEvent.Success -> {
+                    snackbarHostState.showSnackbar(
+                        SnackbarVisualsImpl(
+                            message = event.message,
+                            isError = false
+                        )
+                    )
+                }
+                is SnackbarEvent.Failure -> {
+                    snackbarHostState.showSnackbar(
+                        SnackbarVisualsImpl(
+                            message = event.message,
+                            isError = true,
+                            duration = SnackbarDuration.Long,
+                            withDismissAction = true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     val tasks by viewModel.tasks.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val activeID by viewModel.activeID.collectAsState()
@@ -67,6 +107,27 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                val isError = (data.visuals as? SnackbarVisualsImpl)?.isError ?: false
+                val containerColor: Color
+                val color: Color
+                if (isError) {
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = containerColor,
+                    contentColor = color,
+                    shape = MaterialTheme.shapes.small
+                )
+            }
+        },
         topBar = {
             LargeTopAppBar(
                 title = {

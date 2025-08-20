@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
@@ -56,6 +58,9 @@ class TasksViewModel @Inject constructor(
     private val _serverStatus = MutableStateFlow(ServerStatus.Loading)
     val serverStatus: StateFlow<ServerStatus> = _serverStatus.asStateFlow()
 
+    private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>()
+    val snackbarEvent: SharedFlow<SnackbarEvent> = _snackbarEvent
+
     init {
         fetchTasks()
     }
@@ -73,6 +78,7 @@ class TasksViewModel @Inject constructor(
                 Log.d("TasksViewModel", "Data successfully fetched")
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "Network request failed: $e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to retrieve tasks", true))
             } finally {
                 _isLoading.value = false
                 Log.d("TasksViewModel", "Loading state switched to false")
@@ -107,8 +113,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.deleteTask(id)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task deleted", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to delete task", true))
                 refreshTasks()
             }
         }
@@ -124,8 +132,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.complete(task.id)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task marked as complete", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to mark task as complete", true))
                 refreshTasks()
             }
         }
@@ -138,8 +148,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.deleteCompleted(id)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task deleted", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to delete task", true))
                 refreshTasks()
             }
         }
@@ -149,8 +161,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateTitle(id, newTitle)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -161,8 +175,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateDeadline(id, newDeadline)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -173,8 +189,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateDuration(id, newDuration)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -184,10 +202,11 @@ class TasksViewModel @Inject constructor(
     fun updatePriority(id: Int, newPriority: PriorityLevel) {
         viewModelScope.launch {
             try {
-                repository.updatePriority(id,
-                    newPriority)
+                repository.updatePriority(id, newPriority)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -209,8 +228,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.addTask(newNetworkTask)
+                _snackbarEvent.emit(SnackbarEvent.Success("Task added", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to add task", true))
             } finally {
                 refreshTasks()
             }
@@ -220,4 +241,9 @@ class TasksViewModel @Inject constructor(
 
 enum class ServerStatus {
     Enabled, Disabled, Offline, Loading
+}
+
+sealed class SnackbarEvent {
+    data class Success(val message: String, val isError: Boolean) : SnackbarEvent()
+    data class Failure(val message: String, val isError: Boolean) : SnackbarEvent()
 }
