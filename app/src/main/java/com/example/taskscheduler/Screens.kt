@@ -208,7 +208,14 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                             taskToEditDeadline = task
                             showDeadlineDialogFlow = true
                         },
-                        {}, {},
+                        {
+                            taskToEditDuration = task
+                            showDurationDialog = true
+                        },
+                        {
+                            taskToEditPriority = task
+                            showPriorityDialog = true
+                        },
                         {
                             taskToDelete = task
                             showDeleteDialog = true
@@ -255,6 +262,20 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
             onDismiss = {
                 showDeadlineDialogFlow = false
                 taskToEditDeadline = null
+            }
+        )
+    }
+
+    if (showDurationDialog && taskToEditDuration != null) {
+        DurationDialog(
+            onNext = { duration ->
+                viewModel.updateDuration(taskToEditDuration!!.id, duration)
+                showDurationDialog = false
+                taskToEditDuration = null
+            },
+            onDismiss = {
+                showDurationDialog = false
+                taskToEditDuration = null
             }
         )
     }
