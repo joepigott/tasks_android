@@ -16,6 +16,7 @@ import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -68,6 +69,14 @@ object AppModule {
 object NetworkModule {
     @Provides
     @Singleton
+    fun provideLoggingInterceptor(): HttpLoggingInterceptor {
+        return HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+    }
+
+    @Provides
+    @Singleton
     fun provideJson(): Json {
         return Json {
             classDiscriminator = "type"
@@ -76,9 +85,10 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(serverUrlInterceptor: ServerUrlInterceptor): OkHttpClient {
+    fun provideOkHttpClient(serverUrlInterceptor: ServerUrlInterceptor, loggingInterceptor: HttpLoggingInterceptor): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(serverUrlInterceptor)
+            .addInterceptor(loggingInterceptor)
             .build()
     }
 

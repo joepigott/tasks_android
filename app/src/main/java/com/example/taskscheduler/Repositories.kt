@@ -81,7 +81,7 @@ class TaskRepository @Inject constructor(
     suspend fun updateDeadline(id: Int, newDeadline: LocalDateTime) {
         val updateTask = UpdateTask(
             id,
-            deadline = newDeadline.truncatedTo(ChronoUnit.SECONDS).toString()
+            deadline = newDeadline.toString()
         )
 
         apiService.put(updateTask)

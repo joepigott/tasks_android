@@ -1,5 +1,6 @@
 package com.example.taskscheduler
 
+import android.icu.util.Calendar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,10 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,10 +33,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,18 +52,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.taskscheduler.ui.theme.TaskSchedulerTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
@@ -439,9 +445,10 @@ fun ScreenTitleWithIndicator(title: String, indicatorColor: Color, indicatorText
 
 sealed class AddTaskStep {
     object Title : AddTaskStep()
-    data class Deadline(val title: String) : AddTaskStep()
-    data class Duration(val title: String, val deadline: LocalDateTime) : AddTaskStep()
-    data class Priority(val title: String, val deadline: LocalDateTime, val duration: kotlin.time.Duration) : AddTaskStep()
+    data class DeadlineDate(val title: String) : AddTaskStep()
+    data class DeadlineTime(val title: String, val date: LocalDateTime) : AddTaskStep()
+    data class Duration(val title: String, val date: LocalDateTime, val time: Pair<Int, Int>) : AddTaskStep()
+    data class Priority(val title: String, val date: LocalDateTime, val time: Pair<Int, Int>, val duration: kotlin.time.Duration) : AddTaskStep()
     object Done : AddTaskStep()
 }
 
@@ -456,15 +463,23 @@ fun AddTaskFlow(
         is AddTaskStep.Title -> {
             TitleDialog(
                 onNext = { title ->
-                    currentStep = AddTaskStep.Deadline(title)
+                    currentStep = AddTaskStep.DeadlineDate(title)
                 },
                 onDismiss = onDismiss
             )
         }
-        is AddTaskStep.Deadline -> {
-            DeadlineDialog(
-                onNext = { deadline ->
-                    currentStep = AddTaskStep.Duration(step.title, deadline)
+        is AddTaskStep.DeadlineDate -> {
+            DeadlineDateDialog(
+                onNext = { date ->
+                    currentStep = AddTaskStep.DeadlineTime(step.title, date)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is AddTaskStep.DeadlineTime -> {
+            DeadlineTimeDialog(
+                onNext = { time ->
+                    currentStep = AddTaskStep.Duration(step.title, step.date, time)
                 },
                 onDismiss = onDismiss
             )
@@ -472,7 +487,7 @@ fun AddTaskFlow(
         is AddTaskStep.Duration -> {
             DurationDialog(
                 onNext = { duration ->
-                    currentStep = AddTaskStep.Priority(step.title, step.deadline, duration)
+                    currentStep = AddTaskStep.Priority(step.title, step.date, step.time, duration)
                 },
                 onDismiss = onDismiss
             )
@@ -480,9 +495,13 @@ fun AddTaskFlow(
         is AddTaskStep.Priority -> {
             PriorityDialog(
                 onConfirm = { priority ->
+                    val (hours, minutes) = step.time
+                    val deadline = step.date
+                        .withHour(hours)
+                        .withMinute(minutes)
                     val newTask = NaiveTask(
                         title = step.title,
-                        deadline = step.deadline,
+                        deadline = deadline,
                         duration = step.duration,
                         priority = priority
                     )
@@ -551,7 +570,7 @@ fun TitleDialog(onNext: (String) -> Unit, onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeadlineDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
+fun DeadlineDateDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
     val datePickerState = rememberDatePickerState()
 
     DatePickerDialog(
@@ -595,6 +614,69 @@ fun DeadlineDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
         }
     ) {
         DatePicker(state = datePickerState)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DeadlineTimeDialog(onNext: (Pair<Int, Int>) -> Unit, onDismiss: () -> Unit) {
+    val currentTime = Calendar.getInstance()
+    val timePickerState = rememberTimePickerState(
+        initialHour = currentTime.get(Calendar.HOUR_OF_DAY),
+        initialMinute = currentTime.get(Calendar.MINUTE),
+        is24Hour = false
+    )
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .width(IntrinsicSize.Min)
+                .height(IntrinsicSize.Min)
+                .background(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                )
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp),
+                    text = "Select Time",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                TimePicker(state = timePickerState)
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = { onDismiss() }
+                    ) {
+                        Text("Cancel")
+                    }
+                    TextButton(
+                        onClick = {
+                            val hours = timePickerState.hour
+                            val minutes = timePickerState.minute
+                            onNext(Pair(hours, minutes))
+                        }
+                    ) {
+                        Text("Next")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -700,38 +782,45 @@ fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Task Priority") },
         text = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                PriorityBox(
-                    label = "Urgent",
-                    color = MaterialTheme.colorScheme.error,
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    selected = newPriority == "Urgent",
-                    onSelect = { newPriority = "Urgent" }
-                )
-                PriorityBox(
-                    label = "High",
-                    color = MaterialTheme.colorScheme.secondary,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selected = newPriority == "High",
-                    onSelect = { newPriority = "High" }
-                )
-                PriorityBox(
-                    label = "Normal",
-                    color = MaterialTheme.colorScheme.primary,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selected = newPriority == "Normal",
-                    onSelect = { newPriority = "Normal" }
-                )
-                PriorityBox(
-                    label = "Low",
-                    color = MaterialTheme.colorScheme.outline,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    selected = newPriority == "Low",
-                    onSelect = { newPriority = "Low" }
-                )
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    PriorityBox(
+                        label = "Urgent",
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        selected = newPriority == "Urgent",
+                        onSelect = { newPriority = "Urgent" }
+                    )
+                    PriorityBox(
+                        label = "High",
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        selected = newPriority == "High",
+                        onSelect = { newPriority = "High" }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
+                ) {
+                    PriorityBox(
+                        label = "Normal",
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selected = newPriority == "Normal",
+                        onSelect = { newPriority = "Normal" }
+                    )
+                    PriorityBox(
+                        label = "Low",
+                        color = MaterialTheme.colorScheme.outline,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        selected = newPriority == "Low",
+                        onSelect = { newPriority = "Low" }
+                    )
+                }
             }
         },
         confirmButton = {
@@ -777,7 +866,8 @@ fun PriorityBox(label: String, color: Color, containerColor: Color, selected: Bo
         shape = RoundedCornerShape(12.dp),
         border = if (selected) BorderStroke(4.dp, color) else null,
         modifier = Modifier
-            .clickable { onSelect }
+            .padding(12.dp)
+            .clickable { onSelect() }
     ) {
         Row(
             horizontalArrangement = Arrangement.Center,
@@ -919,7 +1009,7 @@ fun PreviewTaskCard() {
 @Composable
 fun PreviewDeadlineDialog() {
     TaskSchedulerTheme(darkTheme = true) {
-        DeadlineDialog(
+        DeadlineDateDialog(
             onNext = {},
             onDismiss = {}
         )

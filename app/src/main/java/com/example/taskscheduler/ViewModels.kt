@@ -18,6 +18,8 @@ import javax.inject.Inject
 import androidx.core.content.edit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlin.time.Duration
 
 @HiltViewModel
@@ -196,7 +198,8 @@ class TasksViewModel @Inject constructor(
     }
 
     fun addTask(newTask: NaiveTask) {
-        val deadline = newTask.deadline.toString()
+        val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+        val deadline = newTask.deadline.format(dateFormatter)
         val duration = listOf(newTask.duration.inWholeSeconds.toInt(), 0)
 
         val newNetworkTask = NaiveNetworkTask(

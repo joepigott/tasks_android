@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json.jvm)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.retrofit2.kotlinx.serialization.converter)
+    implementation(libs.logging.interceptor)
     ksp(libs.hilt.android.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
