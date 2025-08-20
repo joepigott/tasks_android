@@ -279,6 +279,9 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var taskToDelete by remember { mutableStateOf<Task?>(null) }
+
     Scaffold(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -336,6 +339,19 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                 }
             }
         }
+    }
+
+    if (showDeleteDialog && taskToDelete != null) {
+        DeleteDialog(
+            task = taskToDelete!!,
+            onConfirm = { id ->
+                viewModel.deleteCompleted(id)
+            },
+            onDismiss = {
+                showDeleteDialog = false
+                taskToDelete = null
+            }
+        )
     }
 }
 
