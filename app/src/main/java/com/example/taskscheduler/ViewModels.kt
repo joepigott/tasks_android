@@ -83,16 +83,62 @@ class TasksViewModel @Inject constructor(
                     val isEnabled = repository.getStatus()
                     _serverStatus.value = if (isEnabled) ServerStatus.Enabled else ServerStatus.Disabled
                 } catch (e: Exception) {
+                    Log.e("TasksViewModel", "$e")
                     _serverStatus.value = ServerStatus.Offline
                 }
 
-                delay(5_000)
+                delay(2_500)
             }
         }
     }
 
     fun refreshTasks() {
         fetchTasks()
+    }
+
+    fun deleteTask(id: Int) {
+        val updatedTasks = _tasks.value.filter { it.id != id }
+        _tasks.value = updatedTasks
+
+        viewModelScope.launch {
+            try {
+                repository.deleteTask(id)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                refreshTasks()
+            }
+        }
+    }
+
+    fun completeTask(task: Task) {
+        val updatedCompleted = _completed.value + task
+        _completed.value = updatedCompleted
+
+        val updatedTasks = _tasks.value.filter { it.id != task.id }
+        _tasks.value = updatedTasks
+
+        viewModelScope.launch {
+            try {
+                repository.complete(task.id)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                refreshTasks()
+            }
+        }
+    }
+
+    fun deleteCompleted(id: Int) {
+        val updatedCompleted = _completed.value.filter { it.id != id }
+        _completed.value = updatedCompleted
+
+        viewModelScope.launch {
+            try {
+                repository.deleteCompleted(id)
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                refreshTasks()
+            }
+        }
     }
 }
 

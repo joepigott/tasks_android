@@ -107,7 +107,9 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     TaskCard(
                         task,
                         task.id == activeID,
-                        {}, {}, {}, {}, {}
+                        {}, {}, {}, {},
+                        { viewModel.deleteTask(task.id) },
+                        { viewModel.completeTask(task) }
                     )
                 }
             }
@@ -177,7 +179,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                     .padding(horizontal = 8.dp)
             ) {
                 items(tasks) { task ->
-                    CompletedTaskCard(task)
+                    CompletedTaskCard(task, { viewModel.deleteCompleted(task.id) })
                 }
             }
         }

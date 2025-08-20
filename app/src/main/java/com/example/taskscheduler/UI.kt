@@ -52,11 +52,12 @@ import kotlin.time.Duration
 fun TaskCard(
     task: Task,
     isActive: Boolean,
-    onTitleEdit: (id: Int) -> Unit,
-    onDeadlineEdit: (id: Int) -> Unit,
-    onDurationEdit: (id: Int) -> Unit,
-    onPriorityEdit: (id: Int) -> Unit,
-    onDeleteTask: (id: Int) -> Unit,
+    onTitleEdit: () -> Unit,
+    onDeadlineEdit: () -> Unit,
+    onDurationEdit: () -> Unit,
+    onPriorityEdit: () -> Unit,
+    onDeleteTask: () -> Unit,
+    onCompleteTask: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -88,7 +89,7 @@ fun TaskCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onTitleEdit(task.id) }
+                        .clickable { onTitleEdit() }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
@@ -112,7 +113,7 @@ fun TaskCard(
             AnimatedVisibility(visible = isExpanded) {
                 Column(
                     modifier = Modifier.padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.padding(4.dp),
@@ -137,7 +138,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onDeadlineEdit(task.id) }
+                            onClick = { onDeadlineEdit() }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -163,7 +164,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onDurationEdit(task.id) }
+                            onClick = { onDurationEdit() }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -189,7 +190,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onPriorityEdit(task.id) }
+                            onClick = { onPriorityEdit() }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -200,22 +201,34 @@ fun TaskCard(
                     }
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onDeleteTask(task.id) },
+                            .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.delete_24px),
-                            contentDescription = "Delete",
-                            tint = MaterialTheme.colorScheme.outline
-                        )
-                        Text(
-                            text = "Delete",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
+                        IconButton(
+                            onClick = { onDeleteTask() },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.delete_24px),
+                                contentDescription = "Delete",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        IconButton(
+                            onClick = { onCompleteTask() },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.check_24px),
+                                contentDescription = "Delete",
+                                tint = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
                     }
                 }
             }
@@ -226,6 +239,7 @@ fun TaskCard(
 @Composable
 fun CompletedTaskCard(
     task: Task,
+    onDeleteTask: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -280,7 +294,7 @@ fun CompletedTaskCard(
             AnimatedVisibility(visible = isExpanded) {
                 Column(
                     modifier = Modifier.padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(32.dp)
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.padding(4.dp),
@@ -338,6 +352,25 @@ fun CompletedTaskCard(
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        IconButton(
+                            onClick = { onDeleteTask() },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.delete_24px),
+                                contentDescription = "Delete",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
             }
@@ -406,6 +439,7 @@ fun PreviewTaskCard() {
             {},
             {},
             {},
+            {}
         )
     }
 }

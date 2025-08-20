@@ -21,6 +21,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Path
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -109,8 +110,8 @@ interface TaskApiService {
     @GET("api/tasks")
     suspend fun get(): ServerResponse
 
-    @DELETE("api/tasks")
-    suspend fun delete(id: Int)
+    @DELETE("api/tasks/{id}")
+    suspend fun delete(@Path("id") id: Int)
 
     @PUT("api/tasks/enable")
     suspend fun enable()
@@ -130,11 +131,11 @@ interface TaskApiService {
     @PUT("api/tasks/priority")
     suspend fun setPriority(priority: PriorityAlgorithm)
 
-    @PUT("api/tasks/complete")
-    suspend fun complete(id: Int)
+    @PUT("api/tasks/complete/{id}")
+    suspend fun complete(@Path("id") id: Int)
 
-    @DELETE("api/tasks/complete")
-    suspend fun deleteCompleted(id: Int)
+    @DELETE("api/tasks/complete/{id}")
+    suspend fun deleteCompleted(@Path("id") id: Int)
 }
 
 @Serializable

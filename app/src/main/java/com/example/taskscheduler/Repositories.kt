@@ -46,6 +46,18 @@ class TaskRepository @Inject constructor(
     suspend fun getStatus(): Boolean {
         return apiService.status()
     }
+
+    suspend fun deleteTask(id: Int) {
+        apiService.delete(id)
+    }
+
+    suspend fun complete(id: Int) {
+        apiService.complete(id)
+    }
+
+    suspend fun deleteCompleted(id: Int) {
+        apiService.deleteCompleted(id)
+    }
 }
 
 @Module
