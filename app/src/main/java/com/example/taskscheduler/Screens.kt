@@ -96,7 +96,16 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showTitleDialog by remember { mutableStateOf(false) }
-    var taskToEdit by remember { mutableStateOf<Task?>(null) }
+    var taskToEditTitle by remember { mutableStateOf<Task?>(null) }
+
+    var showDeadlineDialogFlow by remember { mutableStateOf(false) }
+    var taskToEditDeadline by remember { mutableStateOf<Task?>(null) }
+
+    var showDurationDialog by remember { mutableStateOf(false) }
+    var taskToEditDuration by remember { mutableStateOf<Task?>(null) }
+
+    var showPriorityDialog by remember { mutableStateOf(false) }
+    var taskToEditPriority by remember { mutableStateOf<Task?>(null) }
 
     var showAddTaskFlow by remember { mutableStateOf(false) }
 
@@ -192,10 +201,14 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                         task,
                         task.id == activeID,
                         {
-                            taskToEdit = task
+                            taskToEditTitle = task
                             showTitleDialog = true
                         },
-                        {}, {}, {},
+                        {
+                            taskToEditDeadline = task
+                            showDeadlineDialogFlow = true
+                        },
+                        {}, {},
                         {
                             taskToDelete = task
                             showDeleteDialog = true
@@ -207,15 +220,15 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
         }
     }
 
-    if (showTitleDialog && taskToEdit != null) {
+    if (showTitleDialog && taskToEditTitle != null) {
         EditTitleDialog(
-            task = taskToEdit!!,
+            task = taskToEditTitle!!,
             onConfirm = { newTitle ->
-                viewModel.updateTitle(taskToEdit!!.id, newTitle)
+                viewModel.updateTitle(taskToEditTitle!!.id, newTitle)
             },
             onDismiss = {
                 showTitleDialog = false
-                taskToEdit = null
+                taskToEditTitle = null
             }
         )
     }
@@ -229,6 +242,19 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
             onDismiss = {
                 showDeleteDialog = false
                 taskToDelete = null
+            }
+        )
+    }
+
+    if (showDeadlineDialogFlow && taskToEditDeadline != null) {
+        EditDeadlineFlow(
+            task = taskToEditDeadline!!,
+            onFinished = { newDeadline ->
+                viewModel.updateDeadline(taskToEditDeadline!!.id, newDeadline)
+            },
+            onDismiss = {
+                showDeadlineDialogFlow = false
+                taskToEditDeadline = null
             }
         )
     }

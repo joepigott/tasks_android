@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlin.time.Duration
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.DurationUnit
@@ -76,9 +77,12 @@ class TaskRepository @Inject constructor(
     }
 
     suspend fun updateDeadline(id: Int, newDeadline: LocalDateTime) {
+        val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
+        val deadline = newDeadline.format(dateFormatter)
+
         val updateTask = UpdateTask(
             id,
-            deadline = newDeadline.toString()
+            deadline = deadline
         )
 
         apiService.put(updateTask)

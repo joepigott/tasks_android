@@ -856,6 +856,48 @@ fun EditTitleDialog(task: Task, onConfirm: (String) -> Unit, onDismiss: () -> Un
     )
 }
 
+sealed class EditDeadlineStep {
+    object Date : EditDeadlineStep()
+    data class Time(val date: LocalDateTime) : EditDeadlineStep()
+    object Done : EditDeadlineStep()
+}
+
+@Composable
+fun EditDeadlineFlow(
+    task: Task,
+    onFinished: (LocalDateTime) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var currentStep by remember { mutableStateOf<EditDeadlineStep>(EditDeadlineStep.Date) }
+
+    when (val step = currentStep) {
+        is EditDeadlineStep.Date -> {
+            DeadlineDateDialog(
+                onNext = { date ->
+                    currentStep = EditDeadlineStep.Time(date)
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is EditDeadlineStep.Time -> {
+            DeadlineTimeDialog(
+                onNext = { time ->
+                    val (hour, minute) = time
+                    val deadline = step.date
+                        .withHour(hour)
+                        .withMinute(minute)
+                    onFinished(deadline)
+                    currentStep = EditDeadlineStep.Done
+                },
+                onDismiss = onDismiss
+            )
+        }
+        is EditDeadlineStep.Done -> {
+            onDismiss()
+        }
+    }
+}
+
 @Composable
 fun DeleteDialog(task: Task, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
