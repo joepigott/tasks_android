@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +47,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -731,7 +735,7 @@ fun DurationInputField(value: String, label: String, onValueChange: (String) -> 
 
 @Composable
 fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
-    var newPriority by remember { mutableStateOf<String?>(null) }
+    var sliderPosition by remember { mutableFloatStateOf(0f) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -739,54 +743,43 @@ fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    PriorityBox(
-                        label = "Urgent",
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        selected = newPriority == "Urgent",
-                        onSelect = { newPriority = "Urgent" }
-                    )
-                    PriorityBox(
-                        label = "High",
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selected = newPriority == "High",
-                        onSelect = { newPriority = "High" }
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    PriorityBox(
-                        label = "Normal",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selected = newPriority == "Normal",
-                        onSelect = { newPriority = "Normal" }
-                    )
-                    PriorityBox(
-                        label = "Low",
-                        color = MaterialTheme.colorScheme.outline,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        selected = newPriority == "Low",
-                        onSelect = { newPriority = "Low" }
-                    )
-                }
+                Slider(
+                    value = sliderPosition,
+                    onValueChange = { sliderPosition = it },
+                    steps = 2,
+                    valueRange = 0f..3f,
+                )
+                Text(
+                    text = if (sliderPosition >= 0f && sliderPosition < 1.0f) {
+                        "Low"
+                    } else if (sliderPosition >= 1.0f && sliderPosition < 2.0f) {
+                        "Normal"
+                    } else if (sliderPosition >= 2.0f && sliderPosition < 3.0f) {
+                        "High"
+                    } else {
+                        "Urgent"
+                    },
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(PriorityLevel.valueOf(newPriority!!))
+                    val newPriority = if (sliderPosition >= 0f && sliderPosition < 1.0f) {
+                        PriorityLevel.Low
+                    } else if (sliderPosition >= 1.0f && sliderPosition < 2.0f) {
+                        PriorityLevel.Normal
+                    } else if (sliderPosition >= 2.0f && sliderPosition < 3.0f) {
+                        PriorityLevel.High
+                    } else {
+                        PriorityLevel.Urgent
+                    }
+                    onConfirm(newPriority)
                 },
-                enabled = newPriority != null
             ) {
                 Text("Confirm")
             }
@@ -795,30 +788,6 @@ fun PriorityDialog(onConfirm: (PriorityLevel) -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = { onDismiss() }) { Text("Cancel") }
         }
     )
-}
-
-@Composable
-fun PriorityBox(label: String, color: Color, containerColor: Color, selected: Boolean, onSelect: () -> Unit) {
-    Surface(
-        color = if (selected) containerColor else MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(12.dp),
-        border = if (selected) BorderStroke(4.dp, color) else null,
-        modifier = Modifier
-            .clickable { onSelect() }
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(12.dp)
-        ) {
-            Text(
-                text = label,
-                fontSize = 24.sp,
-                color = if (selected) color else MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
 }
 
 @Composable
