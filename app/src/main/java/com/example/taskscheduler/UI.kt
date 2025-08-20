@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
@@ -568,11 +569,12 @@ fun DeadlineDateDialog(onNext: (LocalDateTime) -> Unit, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = {
-                    val selectedDate = Instant
+                    val localDate = Instant
                         .ofEpochMilli(datePickerState.selectedDateMillis!!)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime()
-                    onNext(selectedDate)
+                        .atZone(ZoneOffset.UTC)
+                        .toLocalDate()
+                    val startOfDay = localDate.atStartOfDay(ZoneId.systemDefault())
+                    onNext(startOfDay.toLocalDateTime())
                 },
                 enabled = datePickerState.selectedDateMillis != null
             ) {
