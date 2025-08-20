@@ -42,6 +42,10 @@ class TaskRepository @Inject constructor(
         val active = apiService.active()
         return active.id
     }
+
+    suspend fun getStatus(): Boolean {
+        return apiService.status()
+    }
 }
 
 @Module

@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,11 +53,16 @@ class TasksViewModel @Inject constructor(
     private val _activeID = MutableStateFlow(-1)
     val activeID: StateFlow<Int> = _activeID
 
+    private val _serverStatus = MutableStateFlow(ServerStatus.Loading)
+    val serverStatus: StateFlow<ServerStatus> = _serverStatus.asStateFlow()
+
     init {
         fetchTasks()
     }
 
     private fun fetchTasks() {
+        startStatusPolling()
+
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -74,7 +80,26 @@ class TasksViewModel @Inject constructor(
         }
     }
 
+    private fun startStatusPolling() {
+        viewModelScope.launch {
+            while (true) {
+                try {
+                    val isEnabled = repository.getStatus()
+                    _serverStatus.value = if (isEnabled) ServerStatus.Enabled else ServerStatus.Disabled
+                } catch (e: Exception) {
+                    _serverStatus.value = ServerStatus.Offline
+                }
+
+                delay(5_000)
+            }
+        }
+    }
+
     fun refreshTasks() {
         fetchTasks()
     }
+}
+
+enum class ServerStatus {
+    Enabled, Disabled, Offline, Loading
 }
