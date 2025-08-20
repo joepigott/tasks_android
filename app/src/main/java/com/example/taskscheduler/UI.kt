@@ -193,6 +193,127 @@ fun TaskCard(
     }
 }
 
+@Composable
+fun CompletedTaskCard(
+    task: Task,
+    modifier: Modifier = Modifier
+) {
+    var isExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(8.dp),
+        elevation = CardDefaults.cardElevation(),
+        colors = CardDefaults.cardColors(
+            MaterialTheme.colorScheme.surfaceContainer
+        ),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = if (isExpanded) 3 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = { isExpanded = !isExpanded },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                ) {
+                    Icon(
+                        painter = if (isExpanded) {
+                            painterResource(R.drawable.keyboard_arrow_up_24px)
+                        } else {
+                            painterResource(R.drawable.keyboard_arrow_down_24px)
+                        },
+                        contentDescription = if (isExpanded) "Collapse Card" else "Expand Card",
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = isExpanded) {
+                Column(
+                    modifier = Modifier.padding(top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(4.dp),
+                        thickness = 2.dp
+                    )
+
+                    val dateFormatter = DateTimeFormatter.ofPattern("M/dd/yyyy hh:mm a")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.calendar_today_24px),
+                            contentDescription = "Deadline",
+                            tint = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = "${task.deadline.format(dateFormatter)}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.timer_24px),
+                            contentDescription = "Duration",
+                            tint = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = "${task.duration}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.priority_high_24px),
+                            contentDescription = "Priority",
+                            tint = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = "${task.priority}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 @Preview(showBackground = true)
 @Composable
 fun PreviewTaskCard() {

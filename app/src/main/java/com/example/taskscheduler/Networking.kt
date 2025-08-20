@@ -11,6 +11,8 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,16 +33,22 @@ class ServerUrlInterceptor @Inject constructor(
         val originalRequest = chain.request()
         val savedUrl = sharedPreferences.getString("SERVER_URL", null)
 
-        if (savedUrl != null) {
-            val newUrl = originalRequest.url.newBuilder()
-                .host(savedUrl)
-                .build()
-            val newRequest = originalRequest.newBuilder()
-                .url(newUrl)
-                .build()
-            return chain.proceed(newRequest)
+        if (savedUrl.isNullOrEmpty()) {
+            return chain.proceed(originalRequest)
         }
-        return chain.proceed(originalRequest)
+
+        val newHttpUrl = savedUrl.toHttpUrlOrNull() ?: return chain.proceed(originalRequest)
+        val newUrl = originalRequest.url.newBuilder()
+            .scheme(newHttpUrl.scheme)
+            .host(newHttpUrl.host)
+            .port(newHttpUrl.port)
+            .build()
+
+        val newRequest = originalRequest.newBuilder()
+            .url(newUrl)
+            .build()
+
+        return chain.proceed(newRequest)
     }
 }
 

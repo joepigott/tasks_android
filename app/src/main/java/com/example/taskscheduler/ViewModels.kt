@@ -28,6 +28,10 @@ class SettingsViewModel @Inject constructor(
     )
 
     fun setUrl(newUrl: String) {
+        if (!newUrl.endsWith('/')) {
+            val newUrl = "$newUrl/"
+        }
+
         sharedPreferences.edit().putString("SERVER_URL", newUrl).apply()
     }
 }

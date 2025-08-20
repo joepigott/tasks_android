@@ -12,15 +12,19 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navigation
 import com.example.taskscheduler.ui.theme.TaskSchedulerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.HiltAndroidApp
@@ -30,10 +34,27 @@ class TaskSchedulerApplication : Application() {}
 
 @Composable
 fun AppNavHost(navController: NavHostController, bottomBarPadding: PaddingValues) {
+    val tasksViewModel: TasksViewModel = hiltViewModel()
+
     NavHost(navController, startDestination = Screen.Tasks.route) {
-        composable(Screen.Tasks.route) { TasksScreen(bottomBarPadding = bottomBarPadding) }
-        composable(Screen.Completed.route) { CompletedScreen(bottomBarPadding = bottomBarPadding) }
-        composable(Screen.Settings.route) { SettingsScreen(bottomBarPadding = bottomBarPadding) }
+        composable(Screen.Tasks.route) {
+            TasksScreen(
+                viewModel = tasksViewModel,
+                bottomBarPadding = bottomBarPadding
+            )
+        }
+        composable(Screen.Completed.route) {
+            CompletedScreen(
+                viewModel = tasksViewModel,
+                bottomBarPadding = bottomBarPadding
+            )
+        }
+        composable(Screen.Settings.route) {
+            SettingsScreen(
+                tasksViewModel = tasksViewModel,
+                bottomBarPadding = bottomBarPadding
+            )
+        }
     }
 }
 
@@ -68,7 +89,8 @@ class MainActivity : ComponentActivity() {
                                                 restoreState = true
                                             }
                                         }
-                                    }
+                                    },
+                                    label = { Text(screen.label) }
                                 )
                             }
                         }
