@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.core.content.edit
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -29,7 +30,7 @@ class SettingsViewModel @Inject constructor(
     )
 
     fun setUrl(newUrl: String) {
-        sharedPreferences.edit().putString("SERVER_URL", newUrl).apply()
+        sharedPreferences.edit { putString("SERVER_URL", newUrl) }
     }
 }
 
