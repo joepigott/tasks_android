@@ -107,7 +107,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     TaskCard(
                         task,
                         task.id == activeID,
-                        {}, {}, {}, {}
+                        {}, {}, {}, {}, {}
                     )
                 }
             }

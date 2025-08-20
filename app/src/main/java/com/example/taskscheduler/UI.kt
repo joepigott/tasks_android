@@ -20,12 +20,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.RichTooltip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -55,10 +52,11 @@ import kotlin.time.Duration
 fun TaskCard(
     task: Task,
     isActive: Boolean,
-    onTitleEdit: () -> Unit,
-    onDeadlineEdit: () -> Unit,
-    onDurationEdit: () -> Unit,
-    onPriorityEdit: () -> Unit,
+    onTitleEdit: (id: Int) -> Unit,
+    onDeadlineEdit: (id: Int) -> Unit,
+    onDurationEdit: (id: Int) -> Unit,
+    onPriorityEdit: (id: Int) -> Unit,
+    onDeleteTask: (id: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -90,7 +88,7 @@ fun TaskCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onTitleEdit() }
+                        .clickable { onTitleEdit(task.id) }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
@@ -139,7 +137,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onDeadlineEdit() }
+                            onClick = { onDeadlineEdit(task.id) }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -165,7 +163,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onDurationEdit() }
+                            onClick = { onDurationEdit(task.id) }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -191,7 +189,7 @@ fun TaskCard(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { onPriorityEdit() }
+                            onClick = { onPriorityEdit(task.id) }
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.edit_24px),
@@ -199,6 +197,25 @@ fun TaskCard(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onDeleteTask(task.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.delete_24px),
+                            contentDescription = "Delete",
+                            tint = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = "Delete",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -388,7 +405,7 @@ fun PreviewTaskCard() {
             {},
             {},
             {},
-            modifier = Modifier.padding(top = 64.dp)
+            {},
         )
     }
 }
