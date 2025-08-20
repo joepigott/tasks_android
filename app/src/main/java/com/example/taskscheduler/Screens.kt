@@ -1,33 +1,21 @@
 package com.example.taskscheduler
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -37,13 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -95,12 +79,10 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                             indicatorText = "Connecting..."
                         }
                     }
-                    ScreenTitleWithIndicator("Tasks", color, indicatorText, modifier = Modifier.padding(horizontal = 24.dp))
+                    ScreenTitleWithIndicator("Tasks", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
                 },
                 scrollBehavior = scrollBehavior,
-                windowInsets = TopAppBarDefaults.windowInsets,
                 colors = TopAppBarDefaults.largeTopAppBarColors(),
-                modifier = Modifier.padding(horizontal = 0.dp)
             )
         }
     ) { innerPadding ->
@@ -117,7 +99,9 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                 )
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp)
             ) {
                 items(tasks) { task ->
                     TaskCard(
@@ -167,7 +151,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                             indicatorText = "Connecting..."
                         }
                     }
-                    ScreenTitleWithIndicator("Completed", color, indicatorText, modifier = Modifier.padding(horizontal = 24.dp))
+                    ScreenTitleWithIndicator("Completed", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
                 },
                 scrollBehavior = scrollBehavior,
                 windowInsets = TopAppBarDefaults.windowInsets,
@@ -188,7 +172,9 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                 )
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp)
             ) {
                 items(tasks) { task ->
                     CompletedTaskCard(task)
@@ -238,7 +224,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
                             indicatorText = "Connecting..."
                         }
                     }
-                    ScreenTitleWithIndicator("Settings", color, indicatorText, modifier = Modifier.padding(horizontal = 24.dp))
+                    ScreenTitleWithIndicator("Settings", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
                 },
                 scrollBehavior = scrollBehavior,
                 windowInsets = TopAppBarDefaults.windowInsets,
@@ -250,6 +236,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .padding(horizontal = 16.dp)
         ) {
             val focusManager = LocalFocusManager.current
             val keyboardManager = LocalSoftwareKeyboardController.current

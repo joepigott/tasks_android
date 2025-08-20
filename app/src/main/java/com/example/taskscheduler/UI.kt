@@ -364,8 +364,9 @@ fun ScreenTitleWithIndicator(title: String, indicatorColor: Color, indicatorText
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title)
+        Text(title, modifier = Modifier.weight(1f))
         StatusIndicator(indicatorColor, indicatorText)
+        Spacer(Modifier.width(16.dp))
     }
 }
 
