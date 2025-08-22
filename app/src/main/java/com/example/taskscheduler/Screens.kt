@@ -1,16 +1,21 @@
 package com.example.taskscheduler
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -178,7 +183,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     start = innerPadding.calculateStartPadding(LayoutDirection.Ltr),
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(LayoutDirection.Ltr),
-                    bottom = 0.dp
+                    bottom = 8.dp
                 )
         ) {
             LazyColumn(
@@ -368,7 +373,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                     start = innerPadding.calculateStartPadding(LayoutDirection.Ltr),
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(LayoutDirection.Ltr),
-                    bottom = 0.dp
+                    bottom = 8.dp
                 )
         ) {
             LazyColumn(
@@ -401,6 +406,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: PaddingValues) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val scrollState = rememberScrollState()
 
     LaunchedEffect(key1 = true) {
         tasksViewModel.snackbarEvent.collect { event ->
@@ -483,8 +489,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
+                .padding(
+                    start = innerPadding.calculateStartPadding(LayoutDirection.Ltr) + 24.dp,
+                    top = innerPadding.calculateTopPadding() + 24.dp,
+                    end = innerPadding.calculateEndPadding(LayoutDirection.Ltr) + 24.dp,
+                    bottom = 8.dp
+                )
+                .scrollable(scrollState, orientation = Orientation.Vertical),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Text("Scheduler", style = MaterialTheme.typography.titleMedium)
@@ -547,6 +558,19 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
                     }
                 )
             )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            Text("Other", style = MaterialTheme.typography.titleMedium)
+
+            ExternalLinkButton("https://buymeacoffee.com/joepigott") {
+                Icon(
+                    painterResource(R.drawable.coffee_24px),
+                    contentDescription = "Coffee",
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Buy me a coffee!")
+            }
         }
     }
 }

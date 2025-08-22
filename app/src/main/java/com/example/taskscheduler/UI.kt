@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -928,6 +931,20 @@ fun PriorityDropdownSelector(items: List<PriorityAlgorithm>, value: PriorityAlgo
             }
         }
     )
+}
+
+@Composable
+fun ExternalLinkButton(href: String, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+    val uriHandler = LocalUriHandler.current
+
+    Button(
+        onClick = { uriHandler.openUri(href) },
+        contentPadding = PaddingValues(all = 16.dp),
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier
+    ) {
+        content()
+    }
 }
 
 @Preview(showBackground = true)
