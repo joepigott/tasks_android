@@ -113,6 +113,14 @@ class TaskRepository @Inject constructor(
     suspend fun setStatus(enabled: Boolean) {
         if (enabled) apiService.enable() else apiService.disable()
     }
+
+    suspend fun getPriority(): PriorityAlgorithm {
+        return apiService.getPriority()
+    }
+
+    suspend fun setPriority(priority: PriorityAlgorithm) {
+        apiService.setPriority(priority)
+    }
 }
 
 @Module

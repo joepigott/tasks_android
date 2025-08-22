@@ -1,6 +1,7 @@
 package com.example.taskscheduler
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,14 +10,19 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +35,7 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -47,10 +54,10 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import org.intellij.lang.annotations.JdkConstants
 
 sealed class Screen(val route: String, val icon: Int, val label: String) {
     object Tasks : Screen("home", R.drawable.event_list_24px, "Tasks")
@@ -129,6 +136,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     snackbarData = data,
                     containerColor = containerColor,
                     contentColor = color,
+                    dismissActionContentColor = color,
                     shape = MaterialTheme.shapes.small
                 )
             }
@@ -327,6 +335,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
                     snackbarData = data,
                     containerColor = containerColor,
                     contentColor = color,
+                    dismissActionContentColor = color,
                     shape = MaterialTheme.shapes.small
                 )
             }
@@ -403,6 +412,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
     var textUrl by remember { mutableStateOf(currentUrl) }
 
     val status by tasksViewModel.serverStatus.collectAsState()
+    val priority by tasksViewModel.priority.collectAsState()
 
     LaunchedEffect(currentUrl) {
         textUrl = currentUrl
@@ -445,9 +455,10 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            SettingsSectionLabel(text = "Scheduler")
+            Text("Scheduler", style = MaterialTheme.typography.titleMedium)
 
             Row(
                 modifier = Modifier
@@ -464,9 +475,28 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
                 )
             }
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Priority")
+
+                PriorityDropdownSelector(
+                    items = listOf(PriorityAlgorithm.FIFO, PriorityAlgorithm.Deadline,
+                        PriorityAlgorithm.Shortest, PriorityAlgorithm.Longest, PriorityAlgorithm.Lowest,
+                        PriorityAlgorithm.Highest, PriorityAlgorithm.ShortestUrgency(1, 1)),
+                    value = priority,
+                    onSelected = { priority ->
+                        tasksViewModel.setPriorityAlgorithm(priority)
+                    }
+                )
+            }
+
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            SettingsSectionLabel("Server")
+            Text("Server", style = MaterialTheme.typography.titleMedium)
 
             val focusManager = LocalFocusManager.current
             val keyboardManager = LocalSoftwareKeyboardController.current
@@ -490,13 +520,4 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
             )
         }
     }
-}
-
-@Composable
-fun SettingsSectionLabel(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(vertical = 16.dp),
-        style = MaterialTheme.typography.titleMedium
-    )
 }

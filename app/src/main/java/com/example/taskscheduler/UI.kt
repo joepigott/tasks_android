@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -24,6 +25,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -877,6 +881,52 @@ fun DeleteDialog(task: Task, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
             TextButton(onClick = { onConfirm(task.id); onDismiss() }) { Text("Delete") }
         },
         dismissButton = { TextButton(onClick = { onDismiss() }) { Text("Cancel") } },
+    )
+}
+
+@Composable
+fun PriorityDropdownSelector(items: List<PriorityAlgorithm>, value: PriorityAlgorithm?, onSelected: (PriorityAlgorithm) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    TextField(
+        value = value?.toString() ?: "",
+        onValueChange = {},
+        readOnly = true,
+        trailingIcon = {
+            Box {
+                IconButton(
+                    onClick = { expanded = !expanded }
+                ) {
+                    Icon(
+                        painterResource(R.drawable.arrow_drop_down_24px),
+                        contentDescription = "Expand",
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.wrapContentWidth(align = Alignment.End)
+                ) {
+                    items.forEach { item ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    item.toString(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.End
+                                )
+                            },
+                            onClick = {
+                                onSelected(item)
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
     )
 }
 

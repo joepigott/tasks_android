@@ -58,16 +58,19 @@ class TasksViewModel @Inject constructor(
     private val _serverStatus = MutableStateFlow<Boolean?>(null)
     val serverStatus: StateFlow<Boolean?> = _serverStatus.asStateFlow()
 
+    private val _priority = MutableStateFlow<PriorityAlgorithm?>(null)
+    val priority: StateFlow<PriorityAlgorithm?> = _priority
+
     private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>()
     val snackbarEvent: SharedFlow<SnackbarEvent> = _snackbarEvent
 
     init {
         fetchTasks()
+        startStatusPolling()
+        fetchPriority()
     }
 
     private fun fetchTasks() {
-        startStatusPolling()
-
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -75,13 +78,22 @@ class TasksViewModel @Inject constructor(
                 _tasks.value = tasks
                 _completed.value = completed
                 _activeID.value = repository.getActiveID()
-                Log.d("TasksViewModel", "Data successfully fetched")
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "Network request failed: $e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to retrieve tasks", true))
             } finally {
                 _isLoading.value = false
-                Log.d("TasksViewModel", "Loading state switched to false")
+            }
+        }
+    }
+
+    private fun fetchPriority() {
+        viewModelScope.launch {
+            try {
+                _priority.value = repository.getPriority()
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent("Unable to fetch priority", true))
             }
         }
     }
@@ -252,6 +264,20 @@ class TasksViewModel @Inject constructor(
                 _snackbarEvent.emit(SnackbarEvent("Unable to ${if (enabled) "enable" else "disable"} scheduler", true))
             } finally {
                 getStatus()
+            }
+        }
+    }
+
+    fun setPriorityAlgorithm(priority: PriorityAlgorithm) {
+        viewModelScope.launch {
+            try {
+                repository.setPriority(priority)
+                _snackbarEvent.emit(SnackbarEvent("Scheduler priority set to $priority", false))
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent("Unable to set scheduler priority", true))
+            } finally {
+                fetchPriority()
             }
         }
     }
