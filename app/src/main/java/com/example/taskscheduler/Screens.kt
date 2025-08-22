@@ -65,26 +65,14 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
 
     LaunchedEffect(key1 = true) {
         viewModel.snackbarEvent.collect { event ->
-            when (event) {
-                is SnackbarEvent.Success -> {
-                    snackbarHostState.showSnackbar(
-                        SnackbarVisualsImpl(
-                            message = event.message,
-                            isError = false
-                        )
-                    )
-                }
-                is SnackbarEvent.Failure -> {
-                    snackbarHostState.showSnackbar(
-                        SnackbarVisualsImpl(
-                            message = event.message,
-                            isError = true,
-                            duration = SnackbarDuration.Long,
-                            withDismissAction = true
-                        )
-                    )
-                }
-            }
+            snackbarHostState.showSnackbar(
+                SnackbarVisualsImpl(
+                    message = event.message,
+                    isError = true,
+                    duration = SnackbarDuration.Long,
+                    withDismissAction = true
+                )
+            )
         }
     }
 
@@ -148,7 +136,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                             indicatorText = "Scheduler Enabled"
                         }
                         ServerStatus.Disabled -> {
-                            color = MaterialTheme.colorScheme.tertiary
+                            color = MaterialTheme.colorScheme.secondary
                             indicatorText = "Scheduler Disabled"
                         }
                         ServerStatus.Offline -> {
@@ -156,7 +144,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                             indicatorText = "Server Offline"
                         }
                         ServerStatus.Loading -> {
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.outlineVariant
                             indicatorText = "Connecting..."
                         }
                     }
@@ -169,8 +157,6 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddTaskFlow = true },
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             ) {
                 Icon(
                     painterResource(R.drawable.add_24px),

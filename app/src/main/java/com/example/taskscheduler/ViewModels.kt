@@ -78,7 +78,7 @@ class TasksViewModel @Inject constructor(
                 Log.d("TasksViewModel", "Data successfully fetched")
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "Network request failed: $e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to retrieve tasks", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to retrieve tasks", true))
             } finally {
                 _isLoading.value = false
                 Log.d("TasksViewModel", "Loading state switched to false")
@@ -113,10 +113,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.deleteTask(id)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task deleted", false))
+                _snackbarEvent.emit(SnackbarEvent("Task deleted", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to delete task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to delete task", true))
                 refreshTasks()
             }
         }
@@ -132,10 +132,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.complete(task.id)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task marked as complete", false))
+                _snackbarEvent.emit(SnackbarEvent("Task marked as complete", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to mark task as complete", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to mark task as complete", true))
                 refreshTasks()
             }
         }
@@ -148,10 +148,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.deleteCompleted(id)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task deleted", false))
+                _snackbarEvent.emit(SnackbarEvent("Task deleted", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to delete task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to delete task", true))
                 refreshTasks()
             }
         }
@@ -161,10 +161,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateTitle(id, newTitle)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
+                _snackbarEvent.emit(SnackbarEvent("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -175,10 +175,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateDeadline(id, newDeadline)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
+                _snackbarEvent.emit(SnackbarEvent("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -189,10 +189,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updateDuration(id, newDuration)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
+                _snackbarEvent.emit(SnackbarEvent("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -203,10 +203,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.updatePriority(id, newPriority)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task updated", false))
+                _snackbarEvent.emit(SnackbarEvent("Task updated", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to update task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
                 refreshTasks()
             }
@@ -228,10 +228,10 @@ class TasksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.addTask(newNetworkTask)
-                _snackbarEvent.emit(SnackbarEvent.Success("Task added", false))
+                _snackbarEvent.emit(SnackbarEvent("Task added", false))
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
-                _snackbarEvent.emit(SnackbarEvent.Failure("Unable to add task", true))
+                _snackbarEvent.emit(SnackbarEvent("Unable to add task", true))
             } finally {
                 refreshTasks()
             }
@@ -242,8 +242,7 @@ class TasksViewModel @Inject constructor(
 enum class ServerStatus {
     Enabled, Disabled, Offline, Loading
 }
-
-sealed class SnackbarEvent {
-    data class Success(val message: String, val isError: Boolean) : SnackbarEvent()
-    data class Failure(val message: String, val isError: Boolean) : SnackbarEvent()
-}
+data class SnackbarEvent(
+    val message: String,
+    val isError: Boolean,
+)
