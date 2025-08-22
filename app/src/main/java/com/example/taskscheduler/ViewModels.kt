@@ -118,8 +118,10 @@ class TasksViewModel @Inject constructor(
         }
     }
 
-    fun refreshTasks() {
+    fun refresh() {
         fetchTasks()
+        fetchPriority()
+        getStatus()
     }
 
     fun deleteTask(id: Int) {
@@ -133,7 +135,7 @@ class TasksViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to delete task", true))
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -152,7 +154,7 @@ class TasksViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to mark task as complete", true))
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -168,7 +170,7 @@ class TasksViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to delete task", true))
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -182,7 +184,7 @@ class TasksViewModel @Inject constructor(
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -196,7 +198,7 @@ class TasksViewModel @Inject constructor(
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -210,7 +212,7 @@ class TasksViewModel @Inject constructor(
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -224,7 +226,7 @@ class TasksViewModel @Inject constructor(
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to update task", true))
             } finally {
-                refreshTasks()
+                refresh()
             }
         }
     }
@@ -249,7 +251,7 @@ class TasksViewModel @Inject constructor(
                 Log.e("TasksViewModel", "$e")
                 _snackbarEvent.emit(SnackbarEvent("Unable to add task", true))
             } finally {
-                refreshTasks()
+                refresh()
             }
         }
     }

@@ -176,7 +176,7 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
     ) { innerPadding ->
         PullToRefreshBox(
             isRefreshing = isLoading,
-            onRefresh = { viewModel.refreshTasks() },
+            onRefresh = { viewModel.refresh() },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -366,7 +366,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
     ) { innerPadding ->
         PullToRefreshBox(
             isRefreshing = isLoading,
-            onRefresh = { viewModel.refreshTasks() },
+            onRefresh = { viewModel.refresh() },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -552,7 +552,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
                 keyboardActions = KeyboardActions(
                     onDone = {
                         textUrl?.let { viewModel.setUrl(it) }
-                        tasksViewModel.refreshTasks()
+                        tasksViewModel.refresh()
                         keyboardManager?.hide()
                         focusManager.clearFocus()
                     }
