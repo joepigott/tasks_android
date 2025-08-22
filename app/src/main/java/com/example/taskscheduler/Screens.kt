@@ -1,7 +1,6 @@
 package com.example.taskscheduler
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,19 +9,14 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,7 +29,6 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -54,7 +47,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -83,9 +75,9 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
             snackbarHostState.showSnackbar(
                 SnackbarVisualsImpl(
                     message = event.message,
-                    isError = true,
-                    duration = SnackbarDuration.Long,
-                    withDismissAction = true
+                    isError = event.isError,
+                    duration = if (event.isError) SnackbarDuration.Long else SnackbarDuration.Short,
+                    withDismissAction = event.isError
                 )
             )
         }
@@ -297,9 +289,9 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
             snackbarHostState.showSnackbar(
                 SnackbarVisualsImpl(
                     message = event.message,
-                    isError = true,
-                    duration = SnackbarDuration.Long,
-                    withDismissAction = true
+                    isError = event.isError,
+                    duration = if (event.isError) SnackbarDuration.Long else SnackbarDuration.Short,
+                    withDismissAction = event.isError
                 )
             )
         }
@@ -408,6 +400,21 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: PaddingValues) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(key1 = true) {
+        tasksViewModel.snackbarEvent.collect { event ->
+            snackbarHostState.showSnackbar(
+                SnackbarVisualsImpl(
+                    message = event.message,
+                    isError = event.isError,
+                    duration = if (event.isError) SnackbarDuration.Long else SnackbarDuration.Short,
+                    withDismissAction = event.isError
+                )
+            )
+        }
+    }
+
     val currentUrl by viewModel.serverUrl.collectAsState()
     var textUrl by remember { mutableStateOf(currentUrl) }
 
@@ -424,6 +431,28 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                val isError = (data.visuals as? SnackbarVisualsImpl)?.isError ?: false
+                val containerColor: Color
+                val color: Color
+                if (isError) {
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = containerColor,
+                    contentColor = color,
+                    dismissActionContentColor = color,
+                    shape = MaterialTheme.shapes.small
+                )
+            }
+        },
         topBar = {
             LargeTopAppBar(
                 title = {
