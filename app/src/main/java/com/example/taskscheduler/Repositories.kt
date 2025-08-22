@@ -109,6 +109,10 @@ class TaskRepository @Inject constructor(
     suspend fun addTask(newTask: NaiveNetworkTask) {
         apiService.post(newTask)
     }
+
+    suspend fun setStatus(enabled: Boolean) {
+        if (enabled) apiService.enable() else apiService.disable()
+    }
 }
 
 @Module

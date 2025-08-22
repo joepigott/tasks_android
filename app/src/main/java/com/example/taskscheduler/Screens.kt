@@ -1,10 +1,13 @@
 package com.example.taskscheduler
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +26,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -32,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -43,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import org.intellij.lang.annotations.JdkConstants
 
 sealed class Screen(val route: String, val icon: Int, val label: String) {
     object Tasks : Screen("home", R.drawable.event_list_24px, "Tasks")
@@ -131,21 +139,17 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
                     val color: Color
                     val indicatorText: String
                     when (status) {
-                        ServerStatus.Enabled -> {
+                        true -> {
                             color = MaterialTheme.colorScheme.primary
                             indicatorText = "Scheduler Enabled"
                         }
-                        ServerStatus.Disabled -> {
+                        false -> {
                             color = MaterialTheme.colorScheme.secondary
                             indicatorText = "Scheduler Disabled"
                         }
-                        ServerStatus.Offline -> {
+                        null -> {
                             color = MaterialTheme.colorScheme.error
                             indicatorText = "Server Offline"
-                        }
-                        ServerStatus.Loading -> {
-                            color = MaterialTheme.colorScheme.outlineVariant
-                            indicatorText = "Connecting..."
                         }
                     }
                     ScreenTitleWithIndicator("Tasks", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
@@ -278,6 +282,21 @@ fun TasksScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: P
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: PaddingValues) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(key1 = true) {
+        viewModel.snackbarEvent.collect { event ->
+            snackbarHostState.showSnackbar(
+                SnackbarVisualsImpl(
+                    message = event.message,
+                    isError = true,
+                    duration = SnackbarDuration.Long,
+                    withDismissAction = true
+                )
+            )
+        }
+    }
+
     val tasks by viewModel.completed.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val status by viewModel.serverStatus.collectAsState()
@@ -291,27 +310,44 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .padding(bottom = bottomBarPadding.calculateBottomPadding()),
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                val isError = (data.visuals as? SnackbarVisualsImpl)?.isError ?: false
+                val containerColor: Color
+                val color: Color
+                if (isError) {
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = containerColor,
+                    contentColor = color,
+                    shape = MaterialTheme.shapes.small
+                )
+            }
+        },
         topBar = {
             LargeTopAppBar(
                 title = {
                     val color: Color
                     val indicatorText: String
                     when (status) {
-                        ServerStatus.Enabled -> {
+                        true -> {
                             color = MaterialTheme.colorScheme.primary
                             indicatorText = "Scheduler Enabled"
                         }
-                        ServerStatus.Disabled -> {
+                        false -> {
                             color = MaterialTheme.colorScheme.tertiary
                             indicatorText = "Scheduler Disabled"
                         }
-                        ServerStatus.Offline -> {
+                        null -> {
                             color = MaterialTheme.colorScheme.error
                             indicatorText = "Server Offline"
-                        }
-                        ServerStatus.Loading -> {
-                            color = MaterialTheme.colorScheme.outline
-                            indicatorText = "Connecting..."
                         }
                     }
                     ScreenTitleWithIndicator("Completed", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
@@ -365,6 +401,7 @@ fun CompletedScreen(viewModel: TasksViewModel = hiltViewModel(), bottomBarPaddin
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewModel: TasksViewModel = hiltViewModel(), bottomBarPadding: PaddingValues) {
     val currentUrl by viewModel.serverUrl.collectAsState()
     var textUrl by remember { mutableStateOf(currentUrl) }
+
     val status by tasksViewModel.serverStatus.collectAsState()
 
     LaunchedEffect(currentUrl) {
@@ -383,21 +420,17 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
                     val color: Color
                     val indicatorText: String
                     when (status) {
-                        ServerStatus.Enabled -> {
+                        true -> {
                             color = MaterialTheme.colorScheme.primary
                             indicatorText = "Scheduler Enabled"
                         }
-                        ServerStatus.Disabled -> {
+                        false -> {
                             color = MaterialTheme.colorScheme.tertiary
                             indicatorText = "Scheduler Disabled"
                         }
-                        ServerStatus.Offline -> {
+                        null -> {
                             color = MaterialTheme.colorScheme.error
                             indicatorText = "Server Offline"
-                        }
-                        ServerStatus.Loading -> {
-                            color = MaterialTheme.colorScheme.outline
-                            indicatorText = "Connecting..."
                         }
                     }
                     ScreenTitleWithIndicator("Settings", color, indicatorText, modifier = Modifier.padding(horizontal = 10.dp))
@@ -412,8 +445,29 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 24.dp)
         ) {
+            SettingsSectionLabel(text = "Scheduler")
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Enabled")
+                Switch(
+                    checked = if (status != null) status!! else false,
+                    enabled = status != null,
+                    onCheckedChange = { tasksViewModel.setStatus(!status!!) },
+                    colors = SwitchDefaults.colors(),
+                )
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SettingsSectionLabel("Server")
+
             val focusManager = LocalFocusManager.current
             val keyboardManager = LocalSoftwareKeyboardController.current
             OutlinedTextField(
@@ -436,4 +490,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel(), tasksViewMode
             )
         }
     }
+}
+
+@Composable
+fun SettingsSectionLabel(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(vertical = 16.dp),
+        style = MaterialTheme.typography.titleMedium
+    )
 }

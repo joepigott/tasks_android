@@ -124,10 +124,10 @@ interface TaskApiService {
     @DELETE("api/tasks/{id}")
     suspend fun delete(@Path("id") id: Int)
 
-    @PUT("api/tasks/enable")
+    @POST("api/tasks/enable")
     suspend fun enable()
 
-    @PUT("api/tasks/disable")
+    @POST("api/tasks/disable")
     suspend fun disable()
 
     @GET("api/tasks/active")

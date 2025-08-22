@@ -55,8 +55,8 @@ class TasksViewModel @Inject constructor(
     private val _activeID = MutableStateFlow(-1)
     val activeID: StateFlow<Int> = _activeID
 
-    private val _serverStatus = MutableStateFlow(ServerStatus.Loading)
-    val serverStatus: StateFlow<ServerStatus> = _serverStatus.asStateFlow()
+    private val _serverStatus = MutableStateFlow<Boolean?>(null)
+    val serverStatus: StateFlow<Boolean?> = _serverStatus.asStateFlow()
 
     private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>()
     val snackbarEvent: SharedFlow<SnackbarEvent> = _snackbarEvent
@@ -89,15 +89,19 @@ class TasksViewModel @Inject constructor(
     private fun startStatusPolling() {
         viewModelScope.launch {
             while (true) {
-                try {
-                    val isEnabled = repository.getStatus()
-                    _serverStatus.value = if (isEnabled) ServerStatus.Enabled else ServerStatus.Disabled
-                } catch (e: Exception) {
-                    Log.e("TasksViewModel", "$e")
-                    _serverStatus.value = ServerStatus.Offline
-                }
-
+                getStatus()
                 delay(2_500)
+            }
+        }
+    }
+
+    private fun getStatus() {
+        viewModelScope.launch {
+            try {
+                _serverStatus.value = repository.getStatus()
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                _serverStatus.value = null
             }
         }
     }
@@ -237,11 +241,22 @@ class TasksViewModel @Inject constructor(
             }
         }
     }
+
+    fun setStatus(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setStatus(enabled)
+                _snackbarEvent.emit(SnackbarEvent("Scheduler ${if (enabled) "enabled" else "disabled"}", false))
+            } catch (e: Exception) {
+                Log.e("TasksViewModel", "$e")
+                _snackbarEvent.emit(SnackbarEvent("Unable to ${if (enabled) "enable" else "disable"} scheduler", true))
+            } finally {
+                getStatus()
+            }
+        }
+    }
 }
 
-enum class ServerStatus {
-    Enabled, Disabled, Offline, Loading
-}
 data class SnackbarEvent(
     val message: String,
     val isError: Boolean,
